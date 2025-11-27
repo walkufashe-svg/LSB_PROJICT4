@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Hiding in Images Project</title>
+<style>
+body {
+    margin: 0;
+    font-family: "Tajawal", sans-serif;
+    background: #1b1b2f;
+    color: #fff;
+    line-height: 1.8;
+}
+.container {
+    max-width: 900px;
+    margin: 40px auto;
+    background: #23243a;
+    padding: 40px;
+    border-radius: 18px;
+    box-shadow: 0 0 25px rgba(0,0,0,0.4);
+}
+.title {
+    font-size: 34px;
+    font-weight: bold;
+    text-align: center;
+}
+.logo {
+    width: 140px;
+    display: block;
+    margin: 20px auto;
+}
+.section-title {
+    margin-top: 50px;
+    font-size: 26px;
+    font-weight: bold;
+    border-left: 5px solid #6c63ff;
+    padding-left: 10px;
+}
+.form-box {
+    margin-top: 25px;
+    background: #2f3047;
+    padding: 25px;
+    border-radius: 14px;
+    text-align: left;
+}
+label {
+    display: block;
+    margin: 10px 0 5px;
+    font-size: 18px;
+}
+input[type="file"], textarea {
+    width: 100%;
+    background: #3b3d57;
+    border: none;
+    padding: 12px;
+    border-radius: 10px;
+    color: #ddd;
+}
+textarea {
+    resize: vertical;
+    min-height: 80px;
+}
+.hint {
+    font-size: 14px;
+    color: #ccc;
+    margin-bottom: 10px;
+}
+.btn {
+    width: 100%;
+    background: #6c63ff;
+    border: none;
+    padding: 14px;
+    border-radius: 12px;
+    margin-top: 20px;
+    font-size: 18px;
+    color: white;
+    cursor: pointer;
+    transition: 0.3s;
+}
+.btn:hover {
+    background: #5850e6;
+}
+.footer {
+    margin-top: 60px;
+    padding: 20px;
+    background: #2f3047;
+    border-radius: 15px;
+    line-height: 1.7;
+    font-size: 18px;
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <img class="logo" src="https://upload.wikimedia.org/wikipedia/commons/3/38/Al-Mustansiriya_University_logo.png">
+    <h1 class="title">Data Hiding in Images Project</h1>
+    <h2 class="title" style="font-size:22px; color:#c2c2ff;">Al-Mustansiriya University — College of Engineering</h2>
+    <p style="text-align:center; line-height:1.8; font-size:18px; margin-top:25px;">
+        This project demonstrates how to encrypt and hide a file or text inside an image using data hiding techniques 
+        (Steganography), and how to extract hidden data from the image. <br>
+        <strong>Method:</strong> Hide encrypted text or files inside images (using LSB method)
+    </p>
+
+    <!-- Hide Data Section -->
+    <h2 class="section-title">🔐 Hide Data Inside an Image</h2>
+    <div class="form-box">
+        <p class="hint">You can either select a file or enter a text below to hide it inside the image:</p>
+        <label>Select the file you want to hide:</label>
+        <input type="file" id="fileToHide" />
+        <label>Or enter text to hide:</label>
+        <textarea id="textToHide" placeholder="Enter your secret text here..."></textarea>
+        <label>Select the original image:</label>
+        <input type="file" id="mainImage" accept="image/*" />
+        <button class="btn" onclick="encryptData()">Encrypt & Hide</button>
+        <p id="saveHint" style="margin-top:10px; font-size:14px; color:#ccc;"></p>
+    </div>
+
+    <!-- Extract Data Section -->
+    <h2 class="section-title">🔓 Extract Hidden Data from an Image</h2>
+    <div class="form-box">
+        <label>Select the image containing hidden data:</label>
+        <input type="file" id="encodedImage" accept="image/*"/>
+        <button class="btn" onclick="extractData()">Extract Data</button>
+        <p id="extractedOutput" style="margin-top:10px; font-size:14px; color:#ccc;"></p>
+    </div>
+
+    <div class="footer">
+        <p><strong>Prepared by Students:</strong></p>
+        <p>Wasaq Ibrahim Mohammed</p>
+        <p>Maryam Qusay Mahdi</p>
+        <p>Adhra Wasam Abays</p>
+        <br>
+        <p><strong>Supervised by:</strong></p>
+        <p>Dr. Haider Tarish</p>
+    </div>
+</div>
+
+<script>
+const STOP_CODE = "1111111111111110";
+
+// تحويل نص إلى باينري
+function textToBinary(text){
+    return text.split('').map(c=>c.charCodeAt(0).toString(2).padStart(8,'0')).join('') + STOP_CODE;
+}
+
+// تحويل باينري إلى بايت
+function binaryToBytes(binary){
+    const bytes = [];
+    for(let i=0;i<binary.length;i+=8){
+        bytes.push(parseInt(binary.substr(i,8),2));
+    }
+    return new Uint8Array(bytes);
+}
+
+// تشفير النص أو الملف داخل الصورة
+function encryptData(){
+    const fileInput = document.getElementById('fileToHide').files[0];
+    const textInput = document.getElementById('textToHide').value;
+    const imageInput = document.getElementById('mainImage').files[0];
+    if(!imageInput){ alert("Select an image!"); return; }
+    const reader = new FileReader();
+    reader.onload = function(e){
+        const img = new Image();
+        img.onload = function(){
+            const canvas = document.createElement('canvas');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img,0,0);
+            let binaryData;
+            if(fileInput){
+                const fr = new FileReader();
+                fr.onload = function(fe){
+                    const arr = new Uint8Array(fe.target.result);
+                    binaryData = Array.from(arr).map(b=>b.toString(2).padStart(8,'0')).join('') + STOP_CODE;
+                    hideBinary(canvas,binaryData);
+                }
+                fr.readAsArrayBuffer(fileInput);
+            }else if(textInput){
+                binaryData = textToBinary(textInput);
+                hideBinary(canvas,binaryData);
+            }else{
+                alert("Enter text or select file!");
+            }
+        }
+        img.src = e.target.result;
+    }
+    reader.readAsDataURL(imageInput);
+}
+
+// تعديل LSB للبكسلات
+function hideBinary(canvas,binaryData){
+    const ctx = canvas.getContext('2d');
+    const imgData = ctx.getImageData(0,0,canvas.width,canvas.height);
+    let dataIndex = 0;
+    for(let i=0;i<imgData.data.length;i+=4){
+        if(dataIndex<binaryData.length){ imgData.data[i] = (imgData.data[i]&~1)|parseInt(binaryData[dataIndex]); dataIndex++; }
+        if(dataIndex<binaryData.length){ imgData.data[i+1] = (imgData.data[i+1]&~1)|parseInt(binaryData[dataIndex]); dataIndex++; }
+        if(dataIndex<binaryData.length){ imgData.data[i+2] = (imgData.data[i+2]&~1)|parseInt(binaryData[dataIndex]); dataIndex++; }
+        if(dataIndex>=binaryData.length) break;
+    }
+    ctx.putImageData(imgData,0,0);
+    const outImg = canvas.toDataURL('image/png');
+    const link = document.createElement('a');
+    link.href = outImg;
+    link.download = 'output.png';
+    link.click();
+    document.getElementById('saveHint').innerText = "✅ Image with hidden data is ready. Saved as output.png";
+}
+
+// استخراج البيانات
+function extractData(){
+    const imageInput = document.getElementById('encodedImage').files[0];
+    if(!imageInput){ alert("Select an image!"); return; }
+    const reader = new FileReader();
+    reader.onload = function(e){
+        const img = new Image();
+        img.onload = function(){
+            const canvas = document.createElement('canvas');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img,0,0);
+            const imgData = ctx.getImageData(0,0,canvas.width,canvas.height);
+            let binary = '';
+            for(let i=0;i<imgData.data.length;i+=4){
+                binary += (imgData.data[i]&1).toString();
+                binary += (imgData.data[i+1]&1).toString();
+                binary += (imgData.data[i+2]&1).toString();
+                if(binary.includes(STOP_CODE)) break;
+            }
+            binary = binary.replace(STOP_CODE,'');
+            // حاول تحويل إلى نص
+            let textOutput = '';
+            for(let i=0;i<binary.length;i+=8){
+                const byte = binary.substr(i,8);
+                if(byte.length<8) break;
+                textOutput += String.fromCharCode(parseInt(byte,2));
+            }
+            document.getElementById('extractedOutput').innerText = "Extracted Data:\n" + textOutput;
+        }
+        img.src = e.target.result;
+    }
+    reader.readAsDataURL(imageInput);
+}
+</script>
+</body>
+</html>
